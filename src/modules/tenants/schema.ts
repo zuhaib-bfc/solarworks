@@ -10,9 +10,8 @@ export const tenants = pgTable("tenants", {
   company: jsonb("company").$type<Record<string, string>>(),
   /** SHA-256 of the website lead-capture API key; the key itself is shown once and never stored. */
   captureKeyHash: text("capture_key_hash").unique(),
-  /** `trial` until the developer marks the company `paid` (there is no API for it, on purpose). */
+  /** Unused: `plan` and `trialEndsAt` are left from the removed trial, kept so no migration is needed. */
   plan: text("plan").notNull().default("trial"),
-  /** New companies get 7 days; existing ones got 7 days from the migration that added this. */
   trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }).notNull().default(sql`now() + interval '7 days'`),
   isActive: boolean("is_active").notNull().default(true),
   ...timestamps(),

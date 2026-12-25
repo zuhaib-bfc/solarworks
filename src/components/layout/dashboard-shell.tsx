@@ -3,16 +3,14 @@
 import { useState } from "react";
 import type { Role } from "@/core/rbac/roles";
 import { cn } from "@/lib/utils";
-import type { License } from "@/core/license";
-import { TrialBanner } from "./trial-banner";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import type { SessionUser } from "./user-menu";
 
-type Props = { user: SessionUser; role: Role; license: License; children: React.ReactNode };
+type Props = { user: SessionUser; role: Role; children: React.ReactNode };
 
 /** Full-height collapsible sidebar + sticky white topbar + content canvas. */
-export function DashboardShell({ user, role, license, children }: Props) {
+export function DashboardShell({ user, role, children }: Props) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -31,7 +29,6 @@ export function DashboardShell({ user, role, license, children }: Props) {
           collapsed ? "lg:pl-[68px]" : "lg:pl-[224px]",
         )}
       >
-        {license.state === "trial" && <TrialBanner daysLeft={license.daysLeft} />}
         <Topbar user={user} role={role} onMenuClick={() => setDrawerOpen(true)} />
         <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 lg:p-6">{children}</main>
       </div>

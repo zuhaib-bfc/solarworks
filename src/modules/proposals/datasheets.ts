@@ -27,14 +27,15 @@ export async function removeDatasheet(actor: Actor, proposalId: string, sheetId:
   const proposal = await proposalsService.get(actor, proposalId);
   const list = (proposal.config.datasheets ?? []).filter((d) => d.id !== sheetId);
   const updated = await proposalsService.update(actor, proposalId, { config: { datasheets: list } });
-  await storage.remove(actor.tenantId, key(proposalId, sheetId));
+  // After the update, which is what checks permission. The sheet is already gone for the user, so a storage failure is only logged.
+  await storage.remove(actor.tenantId, key(proposalId, sheetId)).catch((e) => console.error(`Orphaned file ${actor.tenantId}/${key(proposalId, sheetId)}`, e));
   return updated.config.datasheets ?? [];
 }
 
 export async function loadDatasheet(actor: Actor, proposalId: string, sheetId: string) {
   const proposal = await proposalsService.get(actor, proposalId);
   const sheet = (proposal.config.datasheets ?? []).find((d) => d.id === sheetId);
-  const bytes = sheet ? await storage.get(actor.tenantId, key(proposalId, sheetId)).catch(() => null) : null;
+  const bytes = sheet ? await storage.get(actor.tenantId, key(proposalId, sheetId)) : null;
   if (!sheet || !bytes) throw errors.notFound("Datasheet not found");
   return { sheet, bytes };
 }

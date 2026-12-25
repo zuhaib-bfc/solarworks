@@ -1,0 +1,48 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec next typegen # tsc needs the route types Next.js generates
+      - run: pnpm check
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 15
+    env:
+      DATABASE_URL: postgres://postgres:ci@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: docker build -t app .
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate
+      - name: Start the container and check its health
+        run: |
+          docker run -d --name app --network host -e DATABASE_URL -e BETTER_AUTH_SECRET=ci-only-secret-that-is-32-chars-long app
+          curl --fail --retry 15 --retry-delay 1 --retry-all-errors http://localhost:3000/api/health || { docker logs app; exit 1; }

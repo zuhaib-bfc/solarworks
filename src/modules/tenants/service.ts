@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/core/db/client";
+import { getEnv } from "@/core/env";
+import { errors } from "@/core/errors";
+import { allow } from "@/core/rate-limit";
 import { uniqueSlug } from "@/lib/slug";
 import { createUserWithPassword } from "../users/create-user";
 import { emailSchema, nameSchema, passwordSchema } from "../users/validators";
@@ -18,6 +21,10 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 
 /** Creates a new company (tenant) plus its first admin user. */
 export async function registerTenant(input: RegisterInput) {
+  if (getEnv().REGISTRATION_OPEN === "false") throw errors.forbidden("Registration is closed. Ask your administrator for an account.");
+  // shortcut: one limit for the whole server, since client IPs can be faked; limit per IP if real sign-ups ever hit it.
+  if (!allow("register", 10, 3_600_000)) throw errors.badRequest("Too many registrations right now, try again later");
+
   const db = getDb();
   const [tenant] = await db
     .insert(tenants)

@@ -123,6 +123,16 @@ pnpm build
 pnpm start
 ```
 
+### Deploy with Docker (Render, Prisma Postgres, Cloudflare R2)
+1. Create a Prisma Postgres database, then create the tables using its **direct** URL. Repeat this step whenever an update adds migrations:
+   ```bash
+   DATABASE_URL="postgres://...@db.prisma.io:5432/postgres?sslmode=require" pnpm db:migrate
+   ```
+2. Create a private Cloudflare R2 bucket and an API token with **Object Read & Write** on that bucket only.
+3. On Render, create a Web Service from this repository with the **Docker** runtime and health check path `/api/health`.
+4. Set `DATABASE_URL` (the **pooled** URL), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the exact public address) and the four `R2_*` variables.
+5. Register your company, then set `REGISTRATION_OPEN=false` if nobody else should be able to.
+
 ---
 
 ## 🔐 Environment Variables
@@ -132,10 +142,17 @@ pnpm start
 | `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://user:pass@localhost:5432/solar_crm`) |
 | `BETTER_AUTH_SECRET` | Yes | Random 32+ character secret for signing sessions |
 | `BETTER_AUTH_URL` | Yes | Public app URL (default: `http://localhost:3000`) |
-| `UPLOAD_DIR` | No | Directory for uploaded documents (default: `./uploads`) |
+| `REGISTRATION_OPEN` | No | Set to `false` to stop new companies from registering (default: `true`) |
+| `R2_ENDPOINT` | No* | R2 S3 endpoint (`https://<account-id>.r2.cloudflarestorage.com`) |
+| `R2_BUCKET` | No* | R2 bucket name |
+| `R2_ACCESS_KEY_ID` | No* | R2 API token access key ID |
+| `R2_SECRET_ACCESS_KEY` | No* | R2 API token secret |
+| `UPLOAD_DIR` | No | Directory for uploads when R2 is not configured (default: `./uploads`) |
 | `RESEND_API_KEY` | No | Resend API key for sending password reset emails |
 | `MAIL_FROM` | No | Sender address (e.g. `SolarWorks <noreply@yourdomain.com>`) |
 | `MAIL_WEBHOOK_URL` | No | Optional custom webhook URL for outgoing emails (if not using Resend) |
+
+> \* Set all four `R2_*` variables or none. They are needed on hosts that wipe the local disk, such as Render.
 
 > **Note:** If neither `RESEND_API_KEY` nor `MAIL_WEBHOOK_URL` is configured, password reset links are printed directly to the server console for local development.
 

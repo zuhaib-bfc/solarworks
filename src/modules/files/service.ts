@@ -45,13 +45,16 @@ export const filesService = {
 
   async download(actor: Actor, id: string) {
     const row = await find(actor, id, "read");
-    return { ...row, bytes: await storage.get(actor.tenantId, id) };
+    const bytes = await storage.get(actor.tenantId, id);
+    if (!bytes) throw errors.notFound("File not found");
+    return { ...row, bytes };
   },
 
   async remove(actor: Actor, id: string) {
     const row = await find(actor, id, "update");
-    await getDb().delete(files).where(mine(actor, id));
+    // Object first: if storage fails the row stays, so the user can retry instead of leaving an orphan.
     await storage.remove(actor.tenantId, id);
+    await getDb().delete(files).where(mine(actor, id));
     await activityService.log(actor, { entityType: row.entityType, entityId: row.entityId, kind: "updated", body: `File removed: ${row.name}` });
     return { id };
   },

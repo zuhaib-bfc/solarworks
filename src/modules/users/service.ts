@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { errors } from "@/core/errors";
-import { assertCan } from "@/core/rbac/can";
+import { assertCan, assertCanGrant } from "@/core/rbac/can";
+import { roleGrants } from "@/core/rbac/role-grants";
 import type { Actor } from "@/core/rbac/roles";
 import { createUserWithPassword, resetUserPassword, revokeSessions } from "./create-user";
 import { usersRepo } from "./repository";
@@ -11,6 +12,11 @@ async function getOrThrow(actor: Actor, id: string) {
   const user = await usersRepo.get(actor.tenantId, id);
   if (!user) throw errors.notFound("User not found");
   return user;
+}
+
+/** The actor must hold everything the role and the custom permissions allow (some features check the role itself). */
+async function assertCovers(actor: Actor, role: string, permissions?: string[] | null) {
+  assertCanGrant(actor, [...(await roleGrants(actor.tenantId, role)), ...(permissions ?? [])]);
 }
 
 export const usersService = {
@@ -35,6 +41,7 @@ export const usersService = {
 
   async create(actor: Actor, input: CreateUserInput) {
     assertCan(actor, "users", "create");
+    await assertCovers(actor, input.role, input.permissions);
     const created = await createUserWithPassword(actor.tenantId, input);
     return getOrThrow(actor, created.id);
   },
@@ -53,6 +60,11 @@ export const usersService = {
     if (isSelf && (input.isActive === false || (input.role && input.role !== actor.role))) {
       throw errors.badRequest("You cannot change your own role or deactivate yourself");
     }
+    if (isSelf && input.permissions !== undefined) throw errors.forbidden("You cannot change your own permissions");
+    if (!isSelf) {
+      await assertCovers(actor, target.role, target.permissions);
+      await assertCovers(actor, input.role ?? target.role, input.permissions);
+    }
 
     const updated = await usersRepo.update(actor.tenantId, id, input);
     if (input.isActive === false) await revokeSessions(id);
@@ -65,6 +77,8 @@ export const usersService = {
     if (target.isSuperAdmin && id !== actor.userId) {
       throw errors.forbidden("Cannot reset another Super Admin's password");
     }
+    // Otherwise resetting an admin's password would be a way to become one.
+    if (id !== actor.userId) await assertCovers(actor, target.role, target.permissions);
     await resetUserPassword(id, password);
     return { ok: true };
   },

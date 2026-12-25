@@ -1,11 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { getDb } from "../db/client";
 import { errors } from "../errors";
-import { customRoles, users } from "../../modules/users/schema";
-import { GRANTS } from "../rbac/grants";
-import type { Actor, BuiltinRole } from "../rbac/roles";
-import { getLicense, type License } from "../license";
+import { users } from "../../modules/users/schema";
+import { roleGrants } from "../rbac/role-grants";
+import type { Actor } from "../rbac/roles";
 import { getAuth } from "./auth";
 
 /**
@@ -13,14 +12,6 @@ import { getAuth } from "./auth";
  * Resolves live `isSuperAdmin`, per-user `permissions`, or custom role `grants`.
  */
 export async function getActor(): Promise<Actor> {
-  const { actor, license } = await getActorAndLicense();
-  // Server-side, on every request: once the trial is over nothing but sign-out works.
-  if (license.state === "expired") throw errors.paymentRequired("Your free trial has ended");
-  return actor;
-}
-
-/** The actor plus the company licence, without refusing an expired trial (used only to show the upgrade screen). */
-export async function getActorAndLicense(): Promise<{ actor: Actor; license: License }> {
   const session = await getAuth().api.getSession({ headers: await headers() });
   const sessionUser = session?.user;
   if (!sessionUser) throw errors.unauthorized("Please sign in");
@@ -46,22 +37,16 @@ export async function getActorAndLicense(): Promise<{ actor: Actor; license: Lic
   } else if (Array.isArray(dbUser.permissions)) {
     grants = dbUser.permissions;
   } else {
-    const [custom] = await db
-      .select({ grants: customRoles.grants })
-      .from(customRoles)
-      .where(and(eq(customRoles.tenantId, dbUser.tenantId), eq(customRoles.slug, dbUser.role)));
-    grants = custom?.grants ?? GRANTS[dbUser.role as BuiltinRole] ?? [];
+    grants = await roleGrants(dbUser.tenantId, dbUser.role);
   }
 
-  const license = await getLicense(dbUser.tenantId);
-  const actor: Actor = {
+  return {
     userId: sessionUser.id,
     tenantId: dbUser.tenantId,
     role: dbUser.role,
     isSuperAdmin: dbUser.isSuperAdmin,
     grants,
   };
-  return { actor, license };
 }
 
 /** Same as `getActor` but returns null instead of throwing (for pages that redirect). */
