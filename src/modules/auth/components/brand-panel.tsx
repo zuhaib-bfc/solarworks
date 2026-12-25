@@ -21,7 +21,7 @@ export function BrandPanel({ children }: { children: React.ReactNode }) {
       <div className="pointer-events-none absolute -bottom-20 -left-20 h-[350px] w-[350px] rounded-full bg-[#9e6761]/20 blur-3xl" />
 
       <div className="relative z-10">
-        <BrandMark />
+        <BrandMark onDark className="h-16" />
       </div>
       <div className="relative z-10 max-w-[480px]">{children}</div>
       <p className="relative z-10 text-[13px] font-medium text-white/60">{siteConfig.copyright}</p>

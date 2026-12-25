@@ -89,7 +89,7 @@ export function Sidebar({ role, isOpen, onClose, collapsed, onToggleCollapse }: 
       >
         <div className={cn("flex h-[52px] shrink-0 items-center border-b border-white/10", collapsed ? "justify-center px-2" : "justify-between px-3")}>
           <Link href="/dashboard" className="flex min-w-0 items-center">
-            <BrandMark showName={!collapsed} textClassName="text-[15px] font-bold" />
+            <BrandMark onDark symbolOnly={collapsed} />
           </Link>
           {!collapsed && (
             <button
@@ -127,7 +127,7 @@ export function Sidebar({ role, isOpen, onClose, collapsed, onToggleCollapse }: 
         >
           <div className="flex h-[52px] w-full shrink-0 items-center border-b border-white/10 px-3.5">
             <Link href="/dashboard" onClick={onClose} className="flex items-center">
-              <BrandMark textClassName="text-[15px] font-bold" />
+              <BrandMark onDark />
             </Link>
           </div>
           <SidebarNav role={role} collapsed={false} onNavigate={onClose} />

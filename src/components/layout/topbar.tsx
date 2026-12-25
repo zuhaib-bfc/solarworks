@@ -42,7 +42,7 @@ export function Topbar({ user, role, onMenuClick }: Props) {
           <Menu className="h-5 w-5" />
         </button>
         <Link href="/dashboard" className="flex items-center lg:hidden">
-          <BrandMark className="gap-2" textClassName="text-[15px] font-bold text-slate-900" />
+          <BrandMark />
         </Link>
         <span className="hidden truncate text-[15px] font-semibold tracking-tight text-slate-800 lg:inline">
           {current?.label ?? "Dashboard"}
