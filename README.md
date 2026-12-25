@@ -133,6 +133,8 @@ pnpm start
 4. Set `DATABASE_URL` (the **pooled** URL), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the exact public address) and the four `R2_*` variables.
 5. Register your company, then set `REGISTRATION_OPEN=false` if nobody else should be able to.
 
+On Render the app requests its own public address (`BETTER_AUTH_URL`) every 10 minutes so the free plan does not put it to sleep. This uses about 744 of the 750 free hours a month, so run only one free service per workspace.
+
 ---
 
 ## 🔐 Environment Variables
