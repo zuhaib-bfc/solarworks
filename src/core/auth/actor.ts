@@ -5,7 +5,6 @@ import { errors } from "../errors";
 import { customRoles, users } from "../../modules/users/schema";
 import { GRANTS } from "../rbac/grants";
 import type { Actor, BuiltinRole } from "../rbac/roles";
-import { getLicense, type License } from "../license";
 import { getAuth } from "./auth";
 
 /**
@@ -13,14 +12,6 @@ import { getAuth } from "./auth";
  * Resolves live `isSuperAdmin`, per-user `permissions`, or custom role `grants`.
  */
 export async function getActor(): Promise<Actor> {
-  const { actor, license } = await getActorAndLicense();
-  // Server-side, on every request: once the trial is over nothing but sign-out works.
-  if (license.state === "expired") throw errors.paymentRequired("Your free trial has ended");
-  return actor;
-}
-
-/** The actor plus the company licence, without refusing an expired trial (used only to show the upgrade screen). */
-export async function getActorAndLicense(): Promise<{ actor: Actor; license: License }> {
   const session = await getAuth().api.getSession({ headers: await headers() });
   const sessionUser = session?.user;
   if (!sessionUser) throw errors.unauthorized("Please sign in");
@@ -53,15 +44,13 @@ export async function getActorAndLicense(): Promise<{ actor: Actor; license: Lic
     grants = custom?.grants ?? GRANTS[dbUser.role as BuiltinRole] ?? [];
   }
 
-  const license = await getLicense(dbUser.tenantId);
-  const actor: Actor = {
+  return {
     userId: sessionUser.id,
     tenantId: dbUser.tenantId,
     role: dbUser.role,
     isSuperAdmin: dbUser.isSuperAdmin,
     grants,
   };
-  return { actor, license };
 }
 
 /** Same as `getActor` but returns null instead of throwing (for pages that redirect). */

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const actor = await getActorOrNull();
-  if (!actor) return null; // trial ended: the layout shows the upgrade screen instead
+  if (!actor) return null; // signed out: the layout redirects to /login
   const me = await usersService.getSelf(actor);
   return <DashboardView name={me.name.split(" ")[0] ?? me.name} />;
 }

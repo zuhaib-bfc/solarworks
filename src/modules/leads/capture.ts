@@ -1,6 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
-import { getLicense } from "@/core/license";
 import { allow } from "@/core/rate-limit";
 import { getDb } from "@/core/db/client";
 import { errors } from "@/core/errors";
@@ -31,7 +30,6 @@ export async function captureLead(key: string | null, body: unknown) {
   if (!allow(`capture:${hash(key)}`, 20, 60_000)) throw errors.badRequest("Too many requests, slow down");
   const [tenant] = await getDb().select({ id: tenants.id }).from(tenants).where(and(eq(tenants.captureKeyHash, hash(key)), eq(tenants.isActive, true)));
   if (!tenant) throw errors.unauthorized("Invalid API key");
-  if ((await getLicense(tenant.id)).state === "expired") throw errors.paymentRequired("This company\u0027s free trial has ended");
   // New leads go to the company's first admin, who can reassign them.
   const [admin] = await getDb().select({ id: users.id }).from(users).where(and(eq(users.tenantId, tenant.id), eq(users.role, "admin"), eq(users.isActive, true))).orderBy(asc(users.createdAt)).limit(1);
   if (!admin) throw errors.badRequest("This company has no active admin");

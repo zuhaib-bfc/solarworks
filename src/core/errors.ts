@@ -5,7 +5,6 @@ export type ErrorCode =
   | "validation_error"
   | "unauthorized"
   | "forbidden"
-  | "payment_required"
   | "not_found"
   | "conflict"
   | "internal_error";
@@ -30,8 +29,6 @@ export const errors = {
   badRequest: make("bad_request", 400),
   unauthorized: make("unauthorized", 401),
   forbidden: make("forbidden", 403),
-  /** The free trial has ended. */
-  paymentRequired: make("payment_required", 402),
   notFound: make("not_found", 404),
   conflict: make("conflict", 409),
 };

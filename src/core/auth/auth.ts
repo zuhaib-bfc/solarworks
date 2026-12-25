@@ -37,6 +37,9 @@ ${url}` });
         tenantId: { type: "string", required: true, input: false },
         role: { type: "string", required: true, input: false },
         isActive: { type: "boolean", required: true, input: false },
+        // Better Auth silently drops any field not declared here when it creates a user.
+        isSuperAdmin: { type: "boolean", required: false, input: false },
+        permissions: { type: "json", required: false, input: false },
         phone: { type: "string", required: false, input: false },
         department: { type: "string", required: false, input: false },
       },

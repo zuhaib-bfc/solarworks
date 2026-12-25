@@ -17,7 +17,6 @@ export async function api<T>(url: string, { json, form, headers, ...init }: Opti
     body: form ?? (json === undefined ? undefined : JSON.stringify(json)),
   });
   const body = (await res.json().catch(() => null)) as { data?: T; error?: { message: string }; message?: string } | null;
-  if (res.status === 402 && typeof window !== "undefined") window.location.reload(); // the layout then shows the upgrade screen
   if (!res.ok) throw new ApiError(body?.error?.message ?? body?.message ?? "Request failed", res.status);
   return body?.data as T;
 }
