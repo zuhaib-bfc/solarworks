@@ -1,7 +1,7 @@
 import { and, asc, eq } from "drizzle-orm";
 import { getDb } from "@/core/db/client";
 import { errors } from "@/core/errors";
-import { assertCan } from "@/core/rbac/can";
+import { assertCan, assertCanGrant } from "@/core/rbac/can";
 import { GRANTS } from "@/core/rbac/grants";
 import { ROLES, type Actor, type BuiltinRole } from "@/core/rbac/roles";
 import { getRoleLabel } from "@/lib/roles-ui";
@@ -17,6 +17,20 @@ export type RoleItem = {
 
 const toSlug = (name: string) =>
   name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "custom_role";
+
+/**
+ * Everything a role allows now, plus the built-in defaults it falls back to when its customisation is deleted.
+ * `idOrSlug` is a built-in slug or the id of a `custom_roles` row.
+ */
+async function currentGrants(actor: Actor, idOrSlug: string): Promise<string[]> {
+  const isBuiltin = (ROLES as readonly string[]).includes(idOrSlug);
+  const [row] = await getDb()
+    .select({ slug: customRoles.slug, grants: customRoles.grants })
+    .from(customRoles)
+    .where(and(eq(customRoles.tenantId, actor.tenantId), eq(isBuiltin ? customRoles.slug : customRoles.id, idOrSlug)));
+  if (!row && !isBuiltin) throw errors.notFound("Role not found");
+  return [...(row?.grants ?? []), ...(GRANTS[(row?.slug ?? idOrSlug) as BuiltinRole] ?? [])];
+}
 
 export const rolesService = {
   async list(actor: Actor): Promise<RoleItem[]> {
@@ -47,6 +61,7 @@ export const rolesService = {
 
   async create(actor: Actor, input: { name: string; grants: string[] }) {
     assertCan(actor, "users", "create");
+    assertCanGrant(actor, input.grants);
     const slug = toSlug(input.name);
     if ((ROLES as readonly string[]).includes(slug)) throw errors.conflict("A built-in role with this name already exists");
     const db = getDb();
@@ -61,6 +76,7 @@ export const rolesService = {
     if (idOrSlug === "admin") throw errors.forbidden("Admin role always keeps full access");
     const db = getDb();
     const isBuiltin = (ROLES as readonly string[]).includes(idOrSlug);
+    assertCanGrant(actor, [...input.grants, ...(await currentGrants(actor, idOrSlug))]);
     if (isBuiltin) {
       await db
         .insert(customRoles)
@@ -80,6 +96,7 @@ export const rolesService = {
   async remove(actor: Actor, id: string) {
     assertCan(actor, "users", "update");
     if ((ROLES as readonly string[]).includes(id)) throw errors.forbidden("Built-in roles cannot be deleted");
+    assertCanGrant(actor, await currentGrants(actor, id));
     await getDb().delete(customRoles).where(and(eq(customRoles.tenantId, actor.tenantId), eq(customRoles.id, id)));
     return { id };
   },

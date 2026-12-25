@@ -1,10 +1,10 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { getDb } from "../db/client";
 import { errors } from "../errors";
-import { customRoles, users } from "../../modules/users/schema";
-import { GRANTS } from "../rbac/grants";
-import type { Actor, BuiltinRole } from "../rbac/roles";
+import { users } from "../../modules/users/schema";
+import { roleGrants } from "../rbac/role-grants";
+import type { Actor } from "../rbac/roles";
 import { getAuth } from "./auth";
 
 /**
@@ -37,11 +37,7 @@ export async function getActor(): Promise<Actor> {
   } else if (Array.isArray(dbUser.permissions)) {
     grants = dbUser.permissions;
   } else {
-    const [custom] = await db
-      .select({ grants: customRoles.grants })
-      .from(customRoles)
-      .where(and(eq(customRoles.tenantId, dbUser.tenantId), eq(customRoles.slug, dbUser.role)));
-    grants = custom?.grants ?? GRANTS[dbUser.role as BuiltinRole] ?? [];
+    grants = await roleGrants(dbUser.tenantId, dbUser.role);
   }
 
   return {

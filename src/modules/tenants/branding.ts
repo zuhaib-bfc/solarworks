@@ -27,7 +27,7 @@ export async function brandingFlags(tenantId: string) {
 export async function loadBranding(tenantId: string, kind: BrandingKind) {
   const mime = (await rawCompany(tenantId))[field(kind)];
   if (!mime) return null;
-  return { mime, bytes: await storage.get(tenantId, key(kind)).catch(() => null) };
+  return { mime, bytes: await storage.get(tenantId, key(kind)) };
 }
 
 export async function saveBranding(actor: Actor, kind: BrandingKind, file: File) {

@@ -131,6 +131,7 @@ pnpm start
 2. Create a private Cloudflare R2 bucket and an API token with **Object Read & Write** on that bucket only.
 3. On Render, create a Web Service from this repository with the **Docker** runtime and health check path `/api/health`.
 4. Set `DATABASE_URL` (the **pooled** URL), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the exact public address) and the four `R2_*` variables.
+5. Register your company, then set `REGISTRATION_OPEN=false` if nobody else should be able to.
 
 ---
 
@@ -141,6 +142,7 @@ pnpm start
 | `DATABASE_URL` | Yes | PostgreSQL connection string (`postgres://user:pass@localhost:5432/solar_crm`) |
 | `BETTER_AUTH_SECRET` | Yes | Random 32+ character secret for signing sessions |
 | `BETTER_AUTH_URL` | Yes | Public app URL (default: `http://localhost:3000`) |
+| `REGISTRATION_OPEN` | No | Set to `false` to stop new companies from registering (default: `true`) |
 | `R2_ENDPOINT` | No* | R2 S3 endpoint (`https://<account-id>.r2.cloudflarestorage.com`) |
 | `R2_BUCKET` | No* | R2 bucket name |
 | `R2_ACCESS_KEY_ID` | No* | R2 API token access key ID |
